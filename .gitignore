@@ -1,0 +1,30 @@
+# Data (never committed, see data/README.md)
+data/raw/
+data/processed/
+*.csv
+*.rds
+*.parquet
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# R
+.Rhistory
+.RData
+.Rproj.user/
+
+# OS / editors
+*:Zone.Identifier
+.DS_Store
+.vscode/
+
+# Secrets
+.env
+
+# Local working notes
+general.md
