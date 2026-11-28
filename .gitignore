@@ -28,3 +28,9 @@ __pycache__/
 
 # Local working notes
 general.md
+
+# Reproduction results are small and committed
+!results/**/*.csv
+
+# Full text of the original Medium article (copyrighted, not redistributed)
+docs/article.md
