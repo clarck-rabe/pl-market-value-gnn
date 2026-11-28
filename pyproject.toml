@@ -1,0 +1,44 @@
+[project]
+name = "pmv"
+version = "0.1.0"
+description = "Premier League market value prediction with Graph Neural Networks (reproduction and extension of a CS224W tutorial)"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10,<3.13"
+dependencies = [
+    "torch==2.5.1",
+    "torch-geometric==2.6.1",
+    "numpy==1.26.4",
+    "pandas==2.2.3",
+    "scikit-learn==1.5.2",
+    "matplotlib==3.9.2",
+    "pyg-lib==0.4.0",
+]
+
+[dependency-groups]
+dev = ["pytest==8.3.3", "ruff==0.7.4", "black==24.10.0"]
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/pmv"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.black]
+line-length = 100
+
+[tool.uv]
+find-links = ["https://data.pyg.org/whl/torch-2.5.0+cpu.html"]

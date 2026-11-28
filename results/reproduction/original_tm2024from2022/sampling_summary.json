@@ -1,0 +1,26 @@
+{
+  "variant": "sampling",
+  "epochs": 1500,
+  "n_updates": 25500,
+  "seconds": 113.3,
+  "last": {
+    "epoch": 1490,
+    "train": 728.6355259278241,
+    "val": 4.862742781639099,
+    "test": 4.918326179186503
+  },
+  "graph": {
+    "repr": "Data(x=[1870, 33], edge_index=[2, 3087], edge_attr=[3087, 24], y=[1870], y_max=180000000.0, train_mask=[1870], val_mask=[1870], test_mask=[1870])",
+    "n_player_nodes": 1750,
+    "n_train": 1055,
+    "n_val": 354,
+    "n_test": 341,
+    "n_zero_targets": {
+      "train": 0,
+      "val": 0,
+      "test": 0
+    },
+    "y_max": 180000000.0
+  },
+  "torch": "2.5.1+cpu"
+}
