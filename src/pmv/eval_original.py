@@ -7,6 +7,9 @@ hyperparameters as the notebook. Only the measurement changes:
   * checkpoint selected on the validation set (same number of epochs as the notebook);
   * feature normalisation and target scaling fitted on training-period nodes only.
 
+Branch fix/target-leakage adds --no-leak: the Market_Value_Euro column (index 1
+of x, the target itself) is removed from the node features. Nothing else changes.
+
 Usage:
     python -m pmv.eval_original --data-dir data/processed/original_tm2024from2023 \
         --variant base --loss notebook --seeds 0 1 2 3 4
@@ -30,6 +33,14 @@ from pmv.original import build_graph, init_weights, set_seed
 from pmv.train import TrainConfig, fit, predict
 
 VAL_YEAR, TEST_YEAR = 2023, 2024
+TARGET_FEATURE_COL = 1  # x = [Born, Market_Value_Euro, Pos, team stats...]
+
+
+def drop_target_feature(data):
+    """Remove the leaked target from the node features (fix/target-leakage)."""
+    keep = [i for i in range(data.x.size(1)) if i != TARGET_FEATURE_COL]
+    data.x = data.x[:, keep]
+    return data
 
 
 class GraphSAGEOriginal(nn.Module):
@@ -84,6 +95,7 @@ def main(argv=None):
     ap.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2, 3, 4])
     ap.add_argument("--epochs", type=int, default=None)
     ap.add_argument("--out", type=Path, default=Path("results/metrics"))
+    ap.add_argument("--no-leak", action="store_true", help="remove Market_Value_Euro from x")
     args = ap.parse_args(argv)
 
     sampling = args.variant == "sampling"
@@ -101,6 +113,8 @@ def main(argv=None):
             args.data_dir / "players_preprocessed_cleaned.csv",
             args.data_dir / "teams_preprocessed.csv",
         )
+        if args.no_leak:
+            data = drop_target_feature(data)
         data = prepare_honest(data, node_to_id, player_nodes)
         model = GraphSAGEOriginal(data.x.size(1), 64, dropout)
         model.apply(init_weights)
@@ -118,7 +132,7 @@ def main(argv=None):
 
     df = pd.DataFrame(rows)
     name = f"{args.data_dir.name}__{args.variant}__loss-{args.loss}"
-    out = args.out / "original_eval"
+    out = args.out / ("no_leak" if args.no_leak else "original_eval")
     out.mkdir(parents=True, exist_ok=True)
     df.to_csv(out / f"{name}.csv", index=False)
 
