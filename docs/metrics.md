@@ -32,7 +32,7 @@ uv run python -m pmv.summarize results/metrics/original_eval
 | + dropout | mape | 0,42 ± 0,25 | 0,28 ± 0,18 | 0,07 ± 0,01 | 1,00 ± 0,00 | 3,65 ± 1,07 | 0 |
 | + sampling | mape | 0,39 ± 0,27 | 0,24 ± 0,17 | 0,08 ± 0,01 | 1,00 ± 0,00 | 3,79 ± 1,17 | 0 |
 
-Pour situer : la valeur médiane d'un joueur de test est d'environ 8 M€.
+Pour situer : la valeur médiane des 512 joueurs de test est de 13,5 M€.
 
 ## Lecture
 
