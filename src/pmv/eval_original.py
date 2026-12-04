@@ -52,7 +52,7 @@ class GraphSAGEOriginal(nn.Module):
         self.conv2 = SAGEConv(hidden_channels, 1)
         self.dropout = nn.Dropout(p=dropout) if dropout else None
 
-    def forward(self, x, edge_index):
+    def forward(self, x, edge_index, edge_attr=None):  # edge_attr ignored, as in the notebook
         x = F.relu(self.conv1(x, edge_index))
         if self.dropout is not None:
             x = self.dropout(x)
@@ -118,7 +118,7 @@ def main(argv=None):
         data = prepare_honest(data, node_to_id, player_nodes)
         model = GraphSAGEOriginal(data.x.size(1), 64, dropout)
         model.apply(init_weights)
-        info = fit(model, data, cfg)
+        info = fit(model, data, data, cfg)
         pred = predict(model, data) * data.y_scale
         y = data.y * data.y_scale
         row = {"seed": seed, **{k: info[k] for k in ("best_epoch", "n_updates")}}
