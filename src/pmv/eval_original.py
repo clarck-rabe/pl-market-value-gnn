@@ -121,7 +121,7 @@ def main(argv=None):
         info = fit(model, data, cfg)
         pred = predict(model, data) * data.y_scale
         y = data.y * data.y_scale
-        row = {"seed": seed, **{k: info[k] for k in ("best_epoch", "stopped_epoch", "n_updates")}}
+        row = {"seed": seed, **{k: info[k] for k in ("best_epoch", "n_updates")}}
         for split in ("val", "test"):
             m = getattr(data, f"{split}_mask")
             metrics = regression_metrics(y[m].numpy(), pred[m].numpy())
