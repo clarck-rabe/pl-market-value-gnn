@@ -34,3 +34,6 @@ general.md
 
 # Full text of the original Medium article (copyrighted, not redistributed)
 docs/article.md
+
+# Per-player test predictions (contain Transfermarkt ids and values, regenerable)
+results/predictions/

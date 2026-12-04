@@ -54,7 +54,20 @@ def run(model_name, protocol, seed, graph, cfg, hidden=64, dropout=0.2):
         pred = predict(model, d)[d.mask]
         y_eur, p_eur = np.expm1(d.y[d.mask].numpy()), np.expm1(pred.numpy())
         row.update({f"{split}_{k}": v for k, v in regression_metrics(y_eur, p_eur).items()})
-    return row
+    preds = pd.DataFrame(
+        {"tm_id": test.tm_id[test.mask].numpy(), "year": test_year, "true_eur": y_eur,
+         "pred_eur": p_eur, "seed": seed}
+    )  # fmt: skip
+    return row, preds
+
+
+def save_predictions(preds: pd.DataFrame, name: str, out=Path("results/predictions")) -> None:
+    """Test predictions averaged over seeds (used by the analyses and figures)."""
+    out.mkdir(parents=True, exist_ok=True)
+    g = preds.groupby(["tm_id", "year"])
+    agg = g.agg(true_eur=("true_eur", "first"), pred_eur=("pred_eur", "mean"))
+    agg["pred_eur_std"] = g["pred_eur"].std()
+    agg.reset_index().to_csv(out / f"{name}.csv", index=False)
 
 
 def main(argv=None):
@@ -76,16 +89,18 @@ def main(argv=None):
     lr = args.lr or LEARNING_RATES[args.model]
     cfg = TrainConfig(epochs=args.epochs, lr=lr, weight_decay=1e-4, loss="l1", select="l1")
 
-    rows = []
+    rows, preds = [], []
     for seed in args.seeds:
-        row = run(args.model, args.protocol, seed, graph, cfg, args.hidden, args.dropout)
+        row, p = run(args.model, args.protocol, seed, graph, cfg, args.hidden, args.dropout)
         rows.append(row)
+        preds.append(p)
         print(json.dumps({k: round(v, 3) if isinstance(v, float) else v for k, v in row.items()}))
 
     name = f"{args.protocol}__{args.model}" + ("__prev" if args.prev_value else "")
     args.out.mkdir(parents=True, exist_ok=True)
     df = pd.DataFrame(rows)
     df.to_csv(args.out / f"{name}.csv", index=False)
+    save_predictions(pd.concat(preds), name)
     cols = [
         "val_mae_meur",
         "val_rmsle",
