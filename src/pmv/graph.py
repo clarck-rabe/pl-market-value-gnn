@@ -48,6 +48,7 @@ class Graph:
     data: Data  # full graph, all seasons
     year: torch.Tensor  # season of each node
     is_player: torch.Tensor
+    tm_id: torch.Tensor  # Transfermarkt id of player nodes, -1 for teams
     feature_names: list[str]
 
 
@@ -125,7 +126,9 @@ def build_graph(aligned_dir: Path, raw_dir: Path, prev_value: bool = False) -> G
     data = Data(x=torch.tensor(x), edge_index=edge_index, edge_attr=edge_attr, y=torch.tensor(y))
     is_player = torch.zeros(n_p + n_t, dtype=torch.bool)
     is_player[:n_p] = True
-    return Graph(data, torch.tensor(years), is_player, names)
+    tm_id = torch.full((n_p + n_t,), -1, dtype=torch.long)
+    tm_id[:n_p] = torch.tensor(agg["tm_id"].values)
+    return Graph(data, torch.tensor(years), is_player, tm_id, names)
 
 
 def split_view(g: Graph, max_year: int, target_year: int, fit_until: int) -> Data:
@@ -154,4 +157,5 @@ def split_view(g: Graph, max_year: int, target_year: int, fit_until: int) -> Dat
     data = Data(x=x, edge_index=edge_index, edge_attr=edge_attr, y=y)
     data.mask = is_player & (year == target_year)
     data.train_mask = is_player & (year <= fit_until)
+    data.year, data.tm_id = year, g.tm_id[keep]
     return data
