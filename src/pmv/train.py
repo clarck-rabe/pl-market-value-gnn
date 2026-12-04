@@ -4,6 +4,9 @@ Differences with the original notebook (all deliberate, see docs/):
   * the checkpoint kept is the one with the best validation score, not the last epoch;
   * evaluation uses full-graph inference (deterministic), also for models trained
     with neighbour sampling.
+
+Models are called as model(x, edge_index, edge_attr); models that do not use edge
+features simply ignore the third argument.
 """
 
 from __future__ import annotations
@@ -22,7 +25,8 @@ class TrainConfig:
     lr: float = 1e-4
     weight_decay: float = 5e-3
     clip: float = 1.0
-    loss: str = "notebook"  # notebook | mape
+    loss: str = "notebook"  # notebook | mape | l1
+    select: str = "mape"  # validation score: mape | l1
     eval_every: int = 10
     sampling: bool = False
     num_neighbors: tuple[int, ...] = (10, 5)
@@ -34,58 +38,58 @@ def compute_loss(name: str, pred: torch.Tensor, y: torch.Tensor) -> torch.Tensor
         return torch.mean(torch.abs((pred - y) / (pred + 1e-7))) * 100
     if name == "mape":  # MAPE divided by the target
         return torch.mean(torch.abs((pred - y) / (y + 1e-7))) * 100
+    if name == "l1":
+        return torch.mean(torch.abs(pred - y))
     raise ValueError(f"unknown loss {name}")
 
 
 @torch.no_grad()
 def predict(model, data: Data) -> torch.Tensor:
     model.eval()
-    return model(data.x, data.edge_index).squeeze(-1)
+    return model(data.x, data.edge_index, data.edge_attr).squeeze(-1)
 
 
-def selection_score(pred: torch.Tensor, y: torch.Tensor) -> float:
-    """Validation MAPE (divided by the target), on the model's output scale."""
-    return float(torch.mean(torch.abs(pred - y) / y) * 100)
+def selection_score(name: str, pred: torch.Tensor, y: torch.Tensor) -> float:
+    if name == "mape":  # divided by the target, on the model's output scale
+        return float(torch.mean(torch.abs(pred - y) / y) * 100)
+    return float(torch.mean(torch.abs(pred - y)))
 
 
-def fit(model, data: Data, cfg: TrainConfig) -> dict:
+def fit(model, train: Data, val: Data, cfg: TrainConfig) -> dict:
+    """Train on train.train_mask, keep the checkpoint that is best on val.val_mask."""
     opt = torch.optim.Adam(model.parameters(), lr=cfg.lr, weight_decay=cfg.weight_decay)
     loader = None
     if cfg.sampling:
         loader = NeighborLoader(
-            data,
+            train,
             num_neighbors=list(cfg.num_neighbors),
             batch_size=cfg.batch_size,
-            input_nodes=data.train_mask,
+            input_nodes=train.train_mask,
         )
+    batches = loader if loader is not None else [train]
+
+    def step(out, y):
+        loss = compute_loss(cfg.loss, out, y)
+        opt.zero_grad()
+        loss.backward()
+        torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=cfg.clip)
+        opt.step()
 
     best = {"score": float("inf"), "epoch": -1, "state": None}
     n_updates = 0
     for epoch in range(cfg.epochs):
         model.train()
-        if loader is None:
-            opt.zero_grad()
-            out = model(data.x, data.edge_index).squeeze(-1)
-            loss = compute_loss(cfg.loss, out[data.train_mask], data.y[data.train_mask])
-            loss.backward()
-            torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=cfg.clip)
-            opt.step()
+        for batch in batches:
+            out = model(batch.x, batch.edge_index, batch.edge_attr).squeeze(-1)
+            if loader is None:
+                step(out[batch.train_mask], batch.y[batch.train_mask])
+            else:  # loss on the seed nodes only (the notebook also used sampled neighbours)
+                step(out[: batch.batch_size], batch.y[: batch.batch_size])
             n_updates += 1
-        else:
-            for batch in loader:
-                opt.zero_grad()
-                out = model(batch.x, batch.edge_index).squeeze(-1)
-                # loss on the seed nodes only (the notebook also used sampled neighbours)
-                n_seed = batch.batch_size
-                loss = compute_loss(cfg.loss, out[:n_seed], batch.y[:n_seed])
-                loss.backward()
-                torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=cfg.clip)
-                opt.step()
-                n_updates += 1
 
         if epoch % cfg.eval_every == 0 or epoch == cfg.epochs - 1:
-            pred = predict(model, data)
-            score = selection_score(pred[data.val_mask], data.y[data.val_mask])
+            pred = predict(model, val)
+            score = selection_score(cfg.select, pred[val.val_mask], val.y[val.val_mask])
             if score < best["score"]:
                 best = {"score": score, "epoch": epoch, "state": copy.deepcopy(model.state_dict())}
 
