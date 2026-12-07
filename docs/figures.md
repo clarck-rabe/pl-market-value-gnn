@@ -17,6 +17,6 @@ uv run python -m pmv.figures
 ## Choix de présentation
 
 - Bleu pour les GNN, gris pour les autres modèles, afin de repérer le graphe d'un coup d'œil.
-- Erreurs en échelle log quand les valeurs vont de 0,1 à 180 M€ : sinon les gros transferts écrasent tout.
+- Erreurs en échelle log quand les valeurs vont de 25 000 € à 180 M€ : sinon les gros transferts écrasent tout.
 - Barres d'erreur = écart type sur 5 graines.
 - Les noms de joueurs n'apparaissent que dans les images (pas de fichier de prédictions versionné).
