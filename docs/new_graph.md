@@ -22,7 +22,7 @@ Le code : [src/pmv/graph.py](../src/pmv/graph.py) (construction), [src/pmv/model
 - **GraphSAGE** : 2 couches, comme l'original, mais sur le nouveau graphe. Il ignore les attributs d'arête.
 - **GINE** (GINEConv) : 2 couches qui **utilisent les attributs d'arête**. GINE additionne les messages, or un nœud équipe a une trentaine de voisins : une LayerNorm après chaque couche évite que les valeurs explosent (sans elle, l'entraînement divergeait dès la validation).
 
-Hyperparamètres communs : 64 neurones cachés, dropout 0,2, Adam, weight decay 1e-4, 1 500 époques, checkpoint choisi sur la RMSLE de validation. Le taux d'apprentissage de chaque modèle a été choisi **sur la validation 2023 seulement** (2 graines, valeurs 1e-3 et 3e-3) : 3e-3 pour le MLP, 1e-3 pour GraphSAGE et GINE. Les hyperparamètres ont été figés avant de lancer la grille finale, et les chiffres 2025 n'ont été regardés qu'ensuite.
+Hyperparamètres communs : 64 neurones cachés, dropout 0,2, Adam, weight decay 1e-4, 1 500 époques, checkpoint choisi sur l'erreur absolue moyenne de validation, calculée sur log(1 + valeur). Le taux d'apprentissage de chaque modèle a été choisi **sur la validation 2023 seulement** (2 graines, valeurs 1e-3 et 3e-3) : 3e-3 pour le MLP, 1e-3 pour GraphSAGE et GINE. Les hyperparamètres ont été figés avant de lancer la grille finale, et les chiffres 2025 n'ont été regardés qu'ensuite.
 
 ## Deux protocoles
 
@@ -79,5 +79,5 @@ Feature `log_prev_value` (0 pour un joueur sans valeur l'an passé) et un indica
 ## Limites
 
 - Hyperparamètres peu explorés (seul le taux d'apprentissage a été choisi, sur 2 graines).
-- Les comparaisons avec des modèles non neuronaux (Ridge, gradient boosting) sur les mêmes features restent à faire : branche `feat/baselines`.
+- Les comparaisons avec des modèles non neuronaux (Ridge, gradient boosting) sur les mêmes features sont dans [baselines.md](baselines.md).
 - La cible reste une estimation communautaire Transfermarkt, pas un prix de transfert.
